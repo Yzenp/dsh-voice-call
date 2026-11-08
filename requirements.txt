@@ -1,0 +1,13 @@
+# Default CPU FunASR + DeepSeek + MiMo path. Model weights are downloaded separately.
+pipecat-ai[deepseek,funasr,silero,webrtc,runner]==1.10.0
+funasr==1.4.11
+torch>=2.8,<3
+torchaudio>=2.8,<3
+openai==2.54.0
+transformers==5.16.1
+av==17.1.0
+httpx>=0.28,<1
+aiohttp>=3.12,<4
+beautifulsoup4>=4.13,<5
+PyYAML>=6,<7
+soundfile>=0.13,<1

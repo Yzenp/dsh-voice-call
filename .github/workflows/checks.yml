@@ -1,0 +1,21 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install pipecat-ai==1.10.0
+      - run: python tests/test_public_knowledge.py
+      - run: python -m compileall -q bot
+      - run: node tests/test_voice_slots.mjs && node tests/test_owned_child.mjs && node tests/test_start_config.mjs && node tests/test_sync_ledger.mjs && node tests/test_voice_desktop.mjs
+      - run: npm ci --prefix web
+      - run: npm run build --prefix web

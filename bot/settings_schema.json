@@ -1,0 +1,315 @@
+{
+  "_meta": {
+    "comment": "语音通话设置项元数据（夜4-C1，2026-09-11）。单一事实源：bot 侧声明，插件伺服 /dsh-voice-card/settings，前端动态渲染——新增设置项只改本文件，前端零改动。scope: 'runtime'=通话中热更（voice-settings 通道）；'construct'=构造期（/start body → spawn env，下次通话生效）。 U3（2026-09-12 用户拍板取消）：filler_enabled 垫场音整项下线（管线插点与运行期分支同步移除）。",
+    "version": 2
+  },
+  "settings": [
+    {
+      "key": "stt_provider",
+      "label": "语音识别（重拨生效）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "funasr",
+          "label": "FunASR（默认，支持热词）"
+        },
+        {
+          "value": "sensevoice",
+          "label": "DSH SenseVoice（需启用语音输入）"
+        }
+      ],
+      "default": "funasr",
+      "scope": "construct"
+    },
+    {
+      "key": "stt_language",
+      "label": "SenseVoice 语言（重拨生效）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "auto",
+          "label": "自动"
+        },
+        {
+          "value": "zh",
+          "label": "普通话"
+        },
+        {
+          "value": "yue",
+          "label": "粤语"
+        },
+        {
+          "value": "en",
+          "label": "英语"
+        },
+        {
+          "value": "ja",
+          "label": "日语"
+        },
+        {
+          "value": "ko",
+          "label": "韩语"
+        }
+      ],
+      "default": "auto",
+      "scope": "construct"
+    },
+    {
+      "key": "llm_effort",
+      "label": "回答风格",
+      "type": "enum",
+      "options": [
+        {
+          "value": "none",
+          "label": "极速（none，不思考）"
+        },
+        {
+          "value": "low",
+          "label": "快（low）"
+        },
+        {
+          "value": "medium",
+          "label": "均衡（medium）"
+        },
+        {
+          "value": "high",
+          "label": "聪明（high，默认）"
+        }
+      ],
+      "default": "high",
+      "scope": "runtime",
+      "note": "通话中切换下一句生效"
+    },
+    {
+      "key": "voice",
+      "label": "音色",
+      "type": "enum",
+      "options": [
+        {
+          "value": "冰糖",
+          "label": "冰糖（默认）"
+        },
+        {
+          "value": "茉莉",
+          "label": "茉莉"
+        },
+        {
+          "value": "苏打",
+          "label": "苏打"
+        },
+        {
+          "value": "白桦",
+          "label": "白桦"
+        }
+      ],
+      "default": "冰糖",
+      "scope": "runtime",
+      "note": "动态清单候补（C2 音色接口落地后此列表由后端拉取覆盖）"
+    },
+    {
+      "key": "length_style",
+      "label": "回答长度",
+      "type": "enum",
+      "options": [
+        {
+          "value": "concise",
+          "label": "简洁（默认）"
+        },
+        {
+          "value": "balanced",
+          "label": "适中"
+        },
+        {
+          "value": "rich",
+          "label": "详细（最长约一分半钟）"
+        }
+      ],
+      "default": "concise",
+      "scope": "runtime"
+    },
+    {
+      "key": "vad_stop",
+      "label": "判停兜底等待",
+      "type": "enum",
+      "options": [
+        {
+          "value": "0.6",
+          "label": "爱接话（兜底 0.6s）"
+        },
+        {
+          "value": "0.8",
+          "label": "标准（兜底 0.8s，默认）"
+        },
+        {
+          "value": "1.0",
+          "label": "耐心（兜底 1.0s）"
+        },
+        {
+          "value": "1.2",
+          "label": "很耐心（兜底 1.2s）"
+        }
+      ],
+      "default": "0.8",
+      "scope": "construct",
+      "note": "下次通话生效；日常判停由智能模型负责，此值是模型未决时的兜底等待"
+    },
+    {
+      "key": "model",
+      "label": "模型",
+      "type": "model",
+      "default": "auto",
+      "scope": "runtime",
+      "note": "候选与探测状态从 /dsh-voice-card/models 拉取（本字段只控制行渲染类型）"
+    },
+    {
+      "key": "system_prompt",
+      "label": "自定义提示词（人设与说话方式）",
+      "type": "text",
+      "default": "",
+      "scope": "runtime",
+      "placeholder": "留空使用默认人设（贾维斯风格）。可以直接写：你是一位……说话要……"
+    },
+    {
+      "key": "demo_flag",
+      "label": "演示开关（schema 化验收用假设置项）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "0",
+          "label": "关（默认）"
+        },
+        {
+          "value": "1",
+          "label": "开"
+        }
+      ],
+      "default": "0",
+      "scope": "runtime",
+      "note": "夜4-C1 验收项：证明新增设置项前端零改动即可出现并随 voice-settings 下发；bot 侧只记日志不消费"
+    },
+    {
+      "key": "memory_enabled",
+      "label": "跨通话记忆",
+      "type": "memory",
+      "default": "0",
+      "scope": "runtime",
+      "note": "开启后每次通话结束在本机留一份摘要（bot/.memory/，不进 git）；下一通开始时注入最近一条。关闭则完全不跑。查看/删除/清空用右侧按钮。只保留最近 5 条，超出自动清最旧"
+    },
+    {
+      "key": "talker_enabled",
+      "label": "抢跑接话（思考等待时先应一声短话）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "0",
+          "label": "关（默认）"
+        },
+        {
+          "value": "1",
+          "label": "开（实验）"
+        }
+      ],
+      "default": "0",
+      "scope": "runtime",
+      "note": "夜6 感知优化实验项：接话为无实义安全短语（如「嗯，我想想」），不改变回答内容；听感未验，建议先短开试听"
+    },
+    {
+      "key": "websearch_enabled",
+      "label": "联网搜索（web_search/web_fetch 工具）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "0",
+          "label": "关（默认）"
+        },
+        {
+          "value": "1",
+          "label": "开"
+        }
+      ],
+      "default": "0",
+      "scope": "construct",
+      "note": "开启后 bot 可联网查最新信息（新闻/天气/时事）；开启在下次通话生效，通话中关闭即时生效"
+    },
+    {
+      "key": "route_gear",
+      "label": "推理档位路由（A2 三档制·实验）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "off",
+          "label": "关（默认，固定聪明档）"
+        },
+        {
+          "value": "none",
+          "label": "None 档（全程极速不思考）"
+        },
+        {
+          "value": "low",
+          "label": "Low 档（简单轮极速，难轮升 low）"
+        },
+        {
+          "value": "high",
+          "label": "High 档（简单轮 low，难轮升 high）"
+        }
+      ],
+      "default": "off",
+      "scope": "runtime",
+      "note": "V2.1 实验开关（数据见 RUN-REPORT-2026-09-13-NIGHT）：简单轮（确认/设备指令）走基座档提速，推理/工具轮自动升天花板档保质量；选非 off 后上面的回答风格由路由接管"
+    },
+    {
+      "key": "tool_ack_enabled",
+      "label": "工具确认语（查询时先应一声）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "0",
+          "label": "关（默认）"
+        },
+        {
+          "value": "1",
+          "label": "开（联网查/翻资料）"
+        }
+      ],
+      "default": "0",
+      "scope": "runtime",
+      "note": "V2.1 实验开关：联网搜索/查知识库前先说一句「我联网查一下/我翻一下资料」填补等待静默；有语义、不进对话上下文、不写聊天记录；与已下线的思考垫场音不同类，听感待验"
+    },
+    {
+      "key": "interrupt_feedback_enabled",
+      "label": "打断后半句记忆（实验）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "0",
+          "label": "关（默认）"
+        },
+        {
+          "value": "1",
+          "label": "开"
+        }
+      ],
+      "default": "0",
+      "scope": "runtime",
+      "note": "V2.1 实验开关：被打断时把你没说完的半句留在 AI 的记忆里（它知道说到哪），续话衔接更自然；不影响你听到的内容"
+    },
+    {
+      "key": "memory_retrieval_enabled",
+      "label": "记忆按话题召回（实验）",
+      "type": "enum",
+      "options": [
+        {
+          "value": "0",
+          "label": "关（默认，只带最近一条）"
+        },
+        {
+          "value": "1",
+          "label": "开（按话题查记忆）"
+        }
+      ],
+      "default": "0",
+      "scope": "runtime",
+      "note": "V2.1 实验开关（需先开跨通话记忆）：对话中按当前话题自动翻记忆库带出相关往事，问「记住了吗」时如实报库存；敏感话题（财务类）永不带出；应答自然度待人工验"
+    }
+  ]
+}
