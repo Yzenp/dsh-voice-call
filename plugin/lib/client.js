@@ -395,7 +395,7 @@ window.__ModuleLoader__.load({
     function CallGlyph({ settings = false }) {
       return React.createElement(
         "svg",
-        { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
+        { width: 18, height: 18, viewBox:'2 2 20 20',style:{display:'block',flex:'0 0 18px',width:18,height:18,minWidth:18,minHeight:18}, fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true },
         settings ? React.createElement("path", { d: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M10 3h4l.6 2.4 2 .9 2.2-.7 2 3.4-1.7 1.8v2.4l1.7 1.8-2 3.4-2.2-.7-2 .9L14 21h-4l-.6-2.4-2-.9-2.2.7-2-3.4 1.7-1.8v-2.4L3.2 9l2-3.4 2.2.7 2-.9z" }) : React.createElement("path", { d: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" })
       );
     }
@@ -403,7 +403,7 @@ window.__ModuleLoader__.load({
       return React.createElement(
         UI.Tooltip,
         { label, side: "top", portal: true },
-        React.createElement(UI.Button, { type: "button", variant: "ghost", size: "sm", className: "dvc-host-icon", "aria-label": label, disabled, onMouseDown: (e) => e.preventDefault(), onClick }, React.createElement(CallGlyph, { settings }))
+        React.createElement(UI.Button, { type: "button", size: "sm", style:{width:28,height:28,minWidth:28,padding:0,flex:'none'}, className: "dvc-host-icon", "aria-label": label, disabled, onMouseDown: (e) => e.preventDefault(), onClick }, React.createElement(CallGlyph, { settings }))
       );
     }
     function VoiceCallEntry({ callSessionId: sessionId }) {
@@ -463,7 +463,7 @@ window.__ModuleLoader__.load({
         }
         const style = document.createElement("style");
         style.dataset.plugin = "dsh-voice-card-v2";
-        style.textContent = `.dvc-developer-toggle{display:flex;justify-content:flex-end;margin:0 0 12px}.dvc-developer-toggle label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dsw-alias-label-secondary)}.dvc-developer-toggle input{accent-color:var(--dsw-alias-interactive-accent);appearance:none;position:relative;width:28px;height:16px;border:0;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover-solid,#777);cursor:pointer}.dvc-developer-toggle input:before{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}.dvc-developer-toggle input:checked{background:var(--dsw-alias-interactive-accent,#4d83e8)}.dvc-developer-toggle input:checked:before{transform:translateX(12px)}.dvc-developer-toggle input:focus-visible{outline:2px solid var(--dsw-alias-interactive-accent,#4d83e8);outline-offset:3px}.dvc-host-actions{display:inline-flex;align-items:center;gap:2px;flex:none}.dvc-host-icon{flex:none;width:28px;padding:0}.dvc-host-error{position:absolute;font-size:12px;color:var(--dsw-alias-label-error)}.dvc-host-settings select,.dvc-host-settings textarea{color:inherit;font:inherit;background:transparent;border:.5px solid var(--dsw-alias-border-l1);border-radius:6px;padding:6px 10px}.dvc-host-settings select option{background:var(--dsw-alias-background-primary,#27272a);color:var(--dsw-alias-label-primary,#eee)}.dvc-host-settings{max-height:68vh;overflow:auto;padding-right:4px}`;
+        style.textContent = `.dvc-developer-toggle{display:flex;justify-content:flex-end;margin:0 0 12px}.dvc-developer-toggle label{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--dsw-alias-label-secondary)}.dvc-developer-toggle input{accent-color:var(--dsw-alias-interactive-accent);appearance:none;position:relative;width:28px;height:16px;border:0;border-radius:999px;background:var(--dsw-alias-interactive-bg-hover-solid,#777);cursor:pointer}.dvc-developer-toggle input:before{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .15s}.dvc-developer-toggle input:checked{background:var(--dsw-alias-interactive-accent,#4d83e8)}.dvc-developer-toggle input:checked:before{transform:translateX(12px)}.dvc-developer-toggle input:focus-visible{outline:2px solid var(--dsw-alias-interactive-accent,#4d83e8);outline-offset:3px}.dvc-host-actions{display:inline-flex;align-items:center;gap:2px;flex:none}.dvc-host-actions .dvc-host-icon{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;width:28px;height:28px;padding:0}.dvc-host-icon svg{max-width:none;max-height:none}.dvc-host-error{position:absolute;font-size:12px;color:var(--dsw-alias-label-error)}.dvc-host-settings select,.dvc-host-settings textarea{color:inherit;font:inherit;background:transparent;border:.5px solid var(--dsw-alias-border-l1);border-radius:6px;padding:6px 10px}.dvc-host-settings select option{background:var(--dsw-alias-background-primary,#27272a);color:var(--dsw-alias-label-primary,#eee)}.dvc-host-settings{max-height:68vh;overflow:auto;padding-right:4px}`;
         document.head.appendChild(style);
         ctx.effect?.(() => () => {
           style.remove();
