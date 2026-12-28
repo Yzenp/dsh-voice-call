@@ -135,7 +135,8 @@ async def _run_call(runner_args):
         took = now - _t_construct
         _t_construct = now
         logger.info(f'[construct-timing] {label} {took:.2f}s')
-    _model_resolution = model_health.resolve_model()
+    _model_resolution = ({"model": os.environ["VOICE_CHAT_MODEL"], "fallback_applied": False}
+                         if config.CUSTOM_CHAT else model_health.resolve_model())
     if _model_resolution['fallback_applied']:
         logger.warning(f"model 探测全部不可用，回退 {config.MODEL_FALLBACK}: {_model_resolution['probes']}")
     logger.info(f'[model] {_model_resolution}')

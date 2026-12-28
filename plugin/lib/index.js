@@ -8,6 +8,9 @@ import { validateWave, speechStatus } from "./speech.js";
 import { SyncLedger } from "./sync-ledger.js";
 import { normalizeStartConfig } from "./start-config.js";
 import { fileURLToPath } from "node:url";
+import os from 'node:os'
+import {vault,describe,localRequest,providerEnv} from './providers.js'
+const account=vault(path.join(process.env.LOCALAPPDATA || os.homedir(),'DSH-Voice-Public'))
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = path.resolve(PKG, "..");
 const localConfigPath = process.env.VOICE_CONFIG_FILE || path.join(ROOT, "voice.local.json");
@@ -102,7 +105,7 @@ async function probeVoices() {
         return voicesCache;
       }
     }
-    voicesCache = { voices: VOICES_FALLBACK, source: "fallback-parse", detail: text.slice(0, 120), checked_at: (/* @__PURE__ */ new Date()).toISOString() };
+    voicesCache = { voices: VOICES_FALLBACK, source: "fallback-parse", checked_at: (/* @__PURE__ */ new Date()).toISOString() };
   } catch (e) {
     voicesCache = { voices: VOICES_FALLBACK, source: "fallback-error", detail: String(e && e.name || e).slice(0, 80), checked_at: (/* @__PURE__ */ new Date()).toISOString() };
   }
@@ -110,10 +113,10 @@ async function probeVoices() {
   return voicesCache;
 }
 function readApiKey() {
-  return process.env.DEEPSEEK_API_KEY || "";
+  return account.read().keys?.deepseek || process.env.DEEPSEEK_API_KEY || "";
 }
 function readMimoApiKey() {
-  return process.env.MIMO_API_KEY || "";
+  return account.read().keys?.mimo || process.env.MIMO_API_KEY || "";
 }
 const MODEL_CANDIDATES = [
   { id: "deepseek-flash", label: "极速（deepseek-flash · 正式版）" }
@@ -199,6 +202,11 @@ function startBot(opts) {
     starting = true;
     try {
       const requestedConfig = normalizeStartConfig(opts, process.env);
+      const profile=account.read()
+      if(!profile.chat?.enabled && !readApiKey())throw Error('请在模型与密钥中配置对话服务')
+      if(!profile.speech?.enabled && (process.env.TTS_BACKEND||'mimo')==='mimo' && !readMimoApiKey())throw Error('请配置 MiMo Key 或自定义播报服务')
+      if(!profile.speech?.enabled && process.env.TTS_BACKEND==='deepseek' && !readApiKey())throw Error('请配置 DeepSeek Key 或自定义播报服务')
+      requestedConfig.providerRevision=profile.revision||""
       requestedConfig.model = validModelOrAuto(requestedConfig.model) || "auto";
       if (botProc && JSON.stringify(effectiveConfig) !== JSON.stringify(requestedConfig)) {
         const health = await botHealth();
@@ -239,6 +247,8 @@ function startBot(opts) {
         WEBSEARCH_ENABLED: requestedConfig.websearch_enabled,
         DEEPSEEK_VISION_MODEL: process.env.DEEPSEEK_VISION_MODEL || "deepseek-v4-flash-vision-exp",
         DEEPSEEK_API_KEY: readApiKey(),
+        MIMO_API_KEY: readMimoApiKey(),
+        ...providerEnv(profile),
         // 批次 B：DSH 页面 origin → bot 侧 DSHConversationAdapter 的 transcript/sync 端点
         ...opts.origin ? { DSH_ORIGIN: opts.origin } : {},
         // U1（2026-09-12）：当前 DSH 会话 id 构造期通道（浏览器半身读 localStorage 下发）。
@@ -638,6 +648,17 @@ function apply(ctx) {
     });
     req.on("error", () => resolve({}));
   });
+  safeRegister({kind:'exact',path:'/dsh-voice-card/providers',handler:async(req,res)=>{
+    if(!localRequest(req))return json(res,403,{ok:false,reason:'请在本机 DSH 中设置'})
+    try {
+      const saving=req.method==='POST'
+      const profile=saving?account.save(await readBody(req)):describe(account.read())
+      if(saving){modelsCache=null;voicesCache=null}
+      json(res,200,{ok:true,profile,dsReady:!!readApiKey(),mimoReady:!!readMimoApiKey()})
+    }catch{
+      json(res,400,{ok:false,reason:'请检查接口地址、模型和密钥。若已在其他窗口更改，请重新打开设置。'})
+    }
+  }})
   for (const entry of ["/dsh-voice-card/", "/dsh-voice-card/index.html"]) safeRegister({ kind: "exact", path: entry, handler: (_req, res) => {
     fs.promises.readFile(path.join(DIST, "index.html")).then((data) => {
       res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });

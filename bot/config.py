@@ -3,6 +3,8 @@ import shutil
 from public_config import load_local_config, load_knowledge_dirs
 load_local_config()
 MODEL_CANDIDATES = [{'id': 'deepseek-flash', 'label': '极速（deepseek-flash · 正式版）'}]
+CUSTOM_CHAT = bool(os.getenv("VOICE_CHAT_BASE"))
+CUSTOM_SPEECH = bool(os.getenv("VOICE_SPEECH_BASE"))
 MODEL_TEXT = os.environ.get('DEEPSEEK_MODEL', 'auto')
 MODEL_FALLBACK = os.environ.get('DEEPSEEK_MODEL_FALLBACK', 'deepseek-flash')
 MODEL_VISION = os.environ.get('DEEPSEEK_VISION_MODEL', 'deepseek-v4-flash-vision-exp')
@@ -19,6 +21,8 @@ _WEBSEARCH_PROMPT_SEGMENT = '需要最新信息时（新闻、天气、时事、
 
 def compose_system_prompt(custom_prompt: str | None=None, length_style: str | None=None) -> str:
     base = custom_prompt.strip() if custom_prompt and custom_prompt.strip() else SYSTEM_PROMPT_BASE
+    if CUSTOM_CHAT and not (custom_prompt or '').strip():
+        base = '你是语音助手。自然简洁地回答，听到改口按最新意思回答。不能访问本机知识库。'
     if not (custom_prompt and custom_prompt.strip()) and WEBSEARCH_ENABLED:
         base += _WEBSEARCH_PROMPT_SEGMENT
     if not (custom_prompt and custom_prompt.strip()) and KNOWLEDGE_ENABLED:

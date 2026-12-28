@@ -170,6 +170,9 @@ class ContextBudget:
         if self._summary_svc is None:
             import os as _os
             import services
+            if config.CUSTOM_CHAT:
+                self._summary_svc = services.compatible_llm()
+                return self._summary_svc
             api_key = _os.environ.get('DEEPSEEK_API_KEY', '')
             if not api_key:
                 import model_health

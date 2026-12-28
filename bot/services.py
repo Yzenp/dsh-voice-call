@@ -284,7 +284,24 @@ class AutoFallbackDeepSeekLLMService(DeepSeekLLMService):
             raise
         return usage_log.tap_usage_stream(stream, _on_usage_done)
 
+def compatible_llm(instruction=None):
+    import httpx
+    from openai import AsyncOpenAI
+    from pipecat.services.openai.llm import OpenAILLMService
+
+    class CompatibleChat(OpenAILLMService):
+        def create_client(self, api_key=None, base_url=None, **kwargs):
+            return AsyncOpenAI(api_key=api_key, base_url=base_url, max_retries=0,
+                               http_client=httpx.AsyncClient(follow_redirects=False, timeout=45))
+
+    return CompatibleChat(api_key=os.environ["VOICE_CHAT_KEY"], base_url=os.environ["VOICE_CHAT_BASE"],
+                          settings=CompatibleChat.Settings(model=os.environ["VOICE_CHAT_MODEL"],
+                                                           system_instruction=instruction))
+
+
 def build_llm(*, model=None, fallback_model=None, memory_tail: str=''):
+    if config.CUSTOM_CHAT:
+        return compatible_llm(config.compose_system_prompt() + memory_tail)
     api_key = os.environ.get('DEEPSEEK_API_KEY', '')
     if not api_key:
         raise RuntimeError('DEEPSEEK_API_KEY 未注入环境（run.ps1 负责注入）')
@@ -353,12 +370,18 @@ class MiMoTTSService(TTSService):
 
             async def iterator():
                 session = await self._get_session()
-                if self._model == 'deepseek-tts':
-                    async with session.post('https://api.deepseek.com/v1/tools/tts',
-                            json={'text': clean_text, 'voice_id': self._voice, 'format': 'pcm'},
+                if config.CUSTOM_SPEECH or self._model == 'deepseek-tts':
+                    if config.CUSTOM_SPEECH:
+                        url = os.environ['VOICE_SPEECH_BASE'] + '/audio/speech'
+                        body = {'model': self._model, 'input': clean_text, 'voice': self._voice, 'response_format': 'pcm'}
+                    else:
+                        url = 'https://api.deepseek.com/v1/tools/tts'
+                        body = {'text': clean_text, 'voice_id': self._voice, 'format': 'pcm'}
+                    async with session.post(url, json=body,
                             headers={'Authorization': 'Bearer ' + self._api_key},
                             timeout=aiohttp.ClientTimeout(total=30), allow_redirects=False) as response:
-                        response.raise_for_status()
+                        if response.status != 200 or response.content_type.startswith(('text/', 'application/json')):
+                            raise ValueError(f'语音服务未返回音频 HTTP {response.status}')
                         tail = b''
                         async for chunk in response.content.iter_chunked(4096):
                             block = tail + chunk
@@ -410,6 +433,9 @@ class MiMoTTSService(TTSService):
             await self.stop_ttfb_metrics()
 
 def build_tts():
+    if config.CUSTOM_SPEECH:
+        return MiMoTTSService(api_key=os.environ['VOICE_SPEECH_KEY'], model=os.environ['VOICE_SPEECH_MODEL'],
+                              voice=os.environ['VOICE_SPEECH_VOICE'])
     backend = config.TTS_BACKEND.lower()
     if backend == 'piper':
         from pipecat.services.piper.tts import PiperTTSService

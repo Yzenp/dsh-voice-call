@@ -1,3 +1,4 @@
+import Providers from './Providers.jsx'
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PipecatClient } from "@pipecat-ai/client-js";
@@ -457,9 +458,11 @@ export default function App() {
   }, []);
   return <PipecatClientProvider client={client}>
       <BotAudioOutput />
-      {location.pathname.startsWith("/dsh-voice-card/") && !open && !minimized && <div style={{ padding: 24, color: "#eee" }}>
+      {location.pathname.startsWith("/dsh-voice-card/") && !open && !minimized && <div className="voice-home"><small>DSH VOICE CALL</small><h1>想聊点什么？</h1>
           <button onClick={() => openPopup("")}>语音通话</button>
-          <p>独立通话，本地保留记录。</p>
+          <p>允许麦克风后就能开口。通话记录保存在本机，转写和回答会发送给所选服务，可能产生费用。</p>
+          <details><summary>模型与密钥</summary><Providers /></details>
+          <a href="https://github.com/Yzenp/dsh-voice-call/issues/new/choose" target="_blank" rel="noreferrer">反馈使用体验 ↗</a>
         </div>}
       <InnerApp
     client={client}

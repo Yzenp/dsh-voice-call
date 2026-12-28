@@ -94,7 +94,7 @@ class InterruptibleRTVIProcessor(RTVIProcessor):
         if 'demo_flag' in data:
             logger.info(f"voice-settings demo_flag received: {data.get('demo_flag')}（schema 化验收项，不消费）")
         talker = data.get('talker_enabled')
-        if talker is not None:
+        if talker is not None and not (config.CUSTOM_CHAT or config.CUSTOM_SPEECH):
             config.TALKER_ENABLED = str(talker).lower() in ('1', 'true')
         ws = data.get('websearch_enabled')
         if ws is not None:
@@ -112,7 +112,7 @@ class InterruptibleRTVIProcessor(RTVIProcessor):
             config.MEMORY_ENABLED = str(mem).lower() in ('1', 'true')
             logger.info(f'voice-settings memory_enabled={config.MEMORY_ENABLED}（写入侧生效；注入重拨生效）')
         rg = data.get('route_gear')
-        if rg is not None and str(rg).strip().lower() in ('off', 'none', 'low', 'high'):
+        if not config.CUSTOM_CHAT and rg is not None and str(rg).strip().lower() in ('off', 'none', 'low', 'high'):
             import route_gear
             new_rg = str(rg).strip().lower()
             if new_rg != route_gear.resolve_gear():
@@ -137,9 +137,9 @@ class InterruptibleRTVIProcessor(RTVIProcessor):
             logger.info(f'voice-settings conversation_id={config.DSH_CONVERSATION_ID}（chat_sync 目标会话）')
         from pipecat.frames.frames import LLMUpdateSettingsFrame, TTSUpdateSettingsFrame
         from pipecat.services.settings import LLMSettings, TTSSettings
-        if model and model not in ('auto',):
+        if not config.CUSTOM_CHAT and model and model not in ('auto',):
             await self.push_frame(LLMUpdateSettingsFrame(delta=LLMSettings(model=model)), FrameDirection.UPSTREAM)
-        if effort:
+        if effort and not config.CUSTOM_CHAT:
             await self.push_frame(LLMUpdateSettingsFrame(delta=LLMSettings(extra={'reasoning_effort': effort})), FrameDirection.UPSTREAM)
         if voice:
             await self.push_frame(TTSUpdateSettingsFrame(delta=TTSSettings(voice=voice)), FrameDirection.UPSTREAM)

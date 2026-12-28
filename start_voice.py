@@ -29,6 +29,7 @@ def main():
     if not node or not npm or int(subprocess.check_output([node,'-p','process.versions.node.split(".")[0]'])) < 22:
         raise SystemExit('需要 Node.js 22 或更高版本和 npm。安装后重新打开终端。')
     if args.install or (not args.check and (not PY.exists() or not (ROOT/'web/dist/index.html').is_file())):
+        print('将在项目目录创建或更新 .venv、重建 web/node_modules 和 web/dist。不会修改 DSH 配置。',flush=True)
         if not PY.exists():
             run(sys.executable, '-m', 'venv', '.venv')
         run(str(PY), '-m', 'pip', 'install', '-r', 'requirements.txt')
@@ -47,33 +48,38 @@ def main():
     if args.install:
         return
     config = Path(os.environ.get('VOICE_CONFIG_FILE', LOCAL))
-    if not config.exists() and not args.check and not os.getenv('DEEPSEEK_API_KEY') and config == LOCAL:
+    encrypted = Path(os.getenv('LOCALAPPDATA',Path.home()))/'DSH-Voice-Public'/'providers.dpapi'
+    if not encrypted.exists() and not config.exists() and not args.check and not os.getenv('DEEPSEEK_API_KEY') and config == LOCAL:
         if not sys.stdin.isatty():
             raise SystemExit('请由本人在本机终端运行 python start_voice.py 完成密钥设置。')
-        print('本机识别。DeepSeek 回答和播报按量计费。密钥只写入本机 voice.local.json。')
-        key = getpass.getpass('请在此输入 DeepSeek API Key，输入时不显示：').strip()
-        if not key:
-            raise SystemExit('尚未配置密钥，未启动。')
-        data = json.loads((ROOT/'voice.example.json').read_text(encoding='utf8'))
-        data['DEEPSEEK_API_KEY'] = key
-        with config.open('x',encoding='utf8') as f:
-            json.dump(data,f,ensure_ascii=False,indent=2)
+        print('按回车打开本机页面，进入「模型与密钥」配置服务。Windows 需安装 PowerShell 7。')
+        print('也可在此输入 DeepSeek Key，写入本机明文 voice.local.json，按量计费。')
+        key = getpass.getpass('DeepSeek API Key，留空跳过：').strip()
+        if key:
+            data = json.loads((ROOT/'voice.example.json').read_text(encoding='utf8'))
+            data['DEEPSEEK_API_KEY'] = key
+            with config.open('x',encoding='utf8') as f:
+                json.dump(data,f,ensure_ascii=False,indent=2)
     if not config.exists() and not os.getenv('DEEPSEEK_API_KEY'):
-        raise SystemExit('等待本人配置 DeepSeek API Key。不要把密钥发给安装助手。')
+        if args.check:
+            raise SystemExit('未检测到文件或环境变量密钥。页面加密配置请到「模型与密钥」确认。')
+        os.environ.setdefault('TTS_BACKEND','deepseek')
+        subprocess.run([node,'serve.mjs'],check=True)
+        return
     data = json.loads(config.read_text(encoding='utf-8-sig')) if config.exists() else {}
     if not isinstance(data, dict):
         raise SystemExit('请检查配置文件格式。')
     def value(k, default=''):
         return os.environ.get(k,data.get(k,default))
-    if not isinstance(value('DEEPSEEK_API_KEY'),str) or not value('DEEPSEEK_API_KEY').strip():
+    if args.check and (not isinstance(value('DEEPSEEK_API_KEY'),str) or not value('DEEPSEEK_API_KEY').strip()):
         raise SystemExit('请在本机配置 DEEPSEEK_API_KEY，保留已有配置。')
     if not config.exists():
         os.environ.setdefault('TTS_BACKEND','deepseek')
-    if value('TTS_BACKEND','mimo')=='mimo' and not value('MIMO_API_KEY'):
+    if args.check and value('TTS_BACKEND','mimo')=='mimo' and not value('MIMO_API_KEY'):
         raise SystemExit('当前为 MiMo 播报。请配置 MIMO_API_KEY，或将 TTS_BACKEND 设为 deepseek。')
     if value('STT_PROVIDER','funasr')!='funasr':
         raise SystemExit('独立模式需要将 STT_PROVIDER 设为 funasr。')
-    print('配置检查通过。尚未验证余额、模型下载、麦克风和实际出声。')
+    print('请在页面确认服务配置。尚未验证余额、模型下载、麦克风和实际出声。')
     if not args.check:
         subprocess.run([node,'serve.mjs'],check=True)
 

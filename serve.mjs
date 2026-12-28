@@ -1,6 +1,6 @@
 import http from "node:http";
 import fs from 'node:fs';
-if (!fs.existsSync(process.env.VOICE_CONFIG_FILE || new URL('./voice.local.json', import.meta.url)) && process.env.DEEPSEEK_API_KEY) process.env.TTS_BACKEND ??= 'deepseek';
+if (!fs.existsSync(process.env.VOICE_CONFIG_FILE || new URL('./voice.local.json', import.meta.url))) process.env.TTS_BACKEND ??= 'deepseek';
 const { apply } = await import('./plugin/lib/index.js');
 const routes = [], disposers = [];
 const ctx = { webServer: { register: (r) => {

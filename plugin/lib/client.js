@@ -354,6 +354,7 @@ window.__ModuleLoader__.load({
         React.createElement(
           "div",
           { className: "dvc-developer-toggle" },
+          React.createElement("p",null,"设置自动保存在本机。恢复时请重新选择原值。开启联网会发送搜索词，开启记忆会保存摘要。"),
           React.createElement("label", null, "开发者选项", React.createElement("input", { type: "checkbox", role: "switch", checked: developer, onChange: toggleDeveloper, "aria-label": "开发者选项" }))
         ),
         schema ? schemaRows : React.createElement("p", { style: { opacity: 0.6 } }, "正在加载…"),

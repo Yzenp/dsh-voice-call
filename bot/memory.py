@@ -41,6 +41,9 @@ class MemorySummarizer:
             self._incremental_task = None
 
     async def _build_service(self):
+        if config.CUSTOM_CHAT:
+            from services import compatible_llm
+            return compatible_llm()
         from pipecat.services.deepseek.llm import DeepSeekLLMService
         api_key = config.DEEPSEEK_API_KEY if hasattr(config, 'DEEPSEEK_API_KEY') else None
         if not api_key:
