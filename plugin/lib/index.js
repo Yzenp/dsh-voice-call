@@ -1,5 +1,4 @@
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import net from "node:net";
 import { spawn } from "node:child_process";
@@ -25,7 +24,6 @@ const BOT_DIR = path.join(ROOT, "bot");
 const LOG_DIR = path.join(ROOT, "logs");
 const LOG = path.join(LOG_DIR, "bot.log");
 const VENV_PY = process.env.VOICE_PYTHON || path.join(ROOT, ".venv", ...process.platform === "win32" ? ["Scripts", "python.exe"] : ["bin", "python"]);
-const CRED = path.join(os.homedir(), ".dsh", ".credentials.yaml");
 const BASE_PORT = 7860;
 const MAX_PORT_TRIES = 10;
 const name = "voice-card-v2";
@@ -112,24 +110,10 @@ async function probeVoices() {
   return voicesCache;
 }
 function readApiKey() {
-  if (process.env.DEEPSEEK_API_KEY) return process.env.DEEPSEEK_API_KEY;
-  try {
-    const t = fs.readFileSync(CRED, "utf8");
-    const m = /^\s*DEEPSEEK_API_KEY\s*:\s*(.+)$/m.exec(t);
-    return m ? m[1].trim().replace(/^["']|["']$/g, "") : "";
-  } catch {
-    return "";
-  }
+  return process.env.DEEPSEEK_API_KEY || "";
 }
 function readMimoApiKey() {
-  if (process.env.MIMO_API_KEY) return process.env.MIMO_API_KEY;
-  try {
-    const t = fs.readFileSync(CRED, "utf8");
-    const m = /^\s*MIMO_API_KEY\s*:\s*(.+)$/m.exec(t);
-    return m ? m[1].trim().replace(/^["']|["']$/g, "") : "";
-  } catch {
-    return "";
-  }
+  return process.env.MIMO_API_KEY || "";
 }
 const MODEL_CANDIDATES = [
   { id: "deepseek-flash", label: "极速（deepseek-flash · 正式版）" }

@@ -2,9 +2,28 @@
 
 面向桌面的中文语音通话卡片：可打断、多轮对话、字幕、本地转录，以及**可选的本地知识库只读工具**。这是社区实验项目，非 DeepSeek / MiMo 官方产品。
 
-识别默认使用本地 FunASR，回复使用 DeepSeek，播报使用 MiMo。可在 DSH 宿主内接入其 SenseVoice 服务。前端用 React，音频传输用 Pipecat / WebRTC。
+## 第一次使用
 
-## 运行
+这是独立通话源码预览版。先在 Windows 浏览器里打通第一通电话。桌面插件安装依赖 DSH 版本，本文的启动器不会修改 DSH。仓库尚未包含开发中的 V3 桌面界面。
+
+**只准备一个 DeepSeek API Key 即可使用新版示例配置。** [创建自己的 Key](https://platform.deepseek.com/api_keys)，确认有可用额度。插件免费，本机识别，转写文字交给 DeepSeek 回答，回答文字由 DeepSeek 合成语音。[查看计费](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)。登录聊天账号不等于已经配置 API Key。不要把密钥发给助手。
+
+### 让安装助手帮忙
+
+复制下面这段给有本机操作权限的助手。
+
+> 请从 https://github.com/Yzenp/dsh-voice-call 安装独立语音通话。先读 INSTALL-AGENT.md。检查 Windows、Python、Node 和 npm，在独立目录安装并构建。不要覆盖已有配置，不改 DSH，不要求我把密钥发给你。到输入密钥时让我在本机操作。最后带我试打电话，告诉我下次怎么启动、出错怎么处理。
+
+### 自己安装
+
+1. 安装 Python 和 Node.js 22 或更高版本，解压完整仓库。首次会下载较大的语音依赖和模型。
+2. 双击 **Start-Voice.cmd**。按提示在自己的终端输入 Key，输入时不会显示字符。已有配置会保留。密钥保存在本机 voice.local.json，勿分享此文件。
+3. 打开终端显示的本机地址，点“语音通话”，允许麦克风。说“一加二等于多少”，听到回答后试着插话，再挂断。看到网页只代表页面已启动。
+4. 使用后按 Ctrl+C 退出。下次双击同一文件，或在项目目录运行 `node serve.mjs`。需要换 Key 时只编辑本机配置文件。
+
+没有声音时，先检查系统输出设备、网页是否静音、账号额度与网络。没有识别结果时，检查浏览器麦克风权限和首次模型下载。遇到报错请运行 `python start_voice.py --check`，仅分享不含密钥的错误摘要。[更多排查及卸载](INSTALL-AGENT.md)。
+
+## 手动安装
 
 主要验证环境为 Windows、PowerShell 7、Node.js 22+。Python 与 Pipecat 的兼容版本以依赖安装结果为准；维护者环境为 Python 3.14，其他平台尚未完整验收。安装默认路径需要较大的语音模型及 PyTorch 依赖，首次启动会下载模型。
 
@@ -15,10 +34,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm ci --prefix web
 npm run build --prefix web
-Copy-Item voice.example.json voice.local.json
+if (-not (Test-Path voice.local.json)) { Copy-Item voice.example.json voice.local.json }
 ```
 
-编辑 `voice.local.json`，填入自己的 `DEEPSEEK_API_KEY` 与 `MIMO_API_KEY`。这个文件被 Git 忽略。环境变量优先于文件；不要把真实凭据写进 example 文件或提交。
+编辑 `voice.local.json`，填入自己的 `DEEPSEEK_API_KEY`。官方音色可选 `stella` 或 `tide`。独立版只读取本项目配置和环境变量，不再自动读取 DSH 凭据。旧配置仍可使用 MiMo，设置 `TTS_BACKEND` 为 `mimo` 并填写 `MIMO_API_KEY`。这个文件被 Git 忽略。环境变量优先于文件；不要把真实凭据写进 example 文件或提交。
 
 ```powershell
 node serve.mjs

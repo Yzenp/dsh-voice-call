@@ -6,5 +6,7 @@
   "KNOWLEDGE_DIRS": [],
   "STT_HOTWORDS": "",
   "KNOWLEDGE_EXCLUDE": ".git,node_modules,archive",
-  "KNOWLEDGE_EXCLUDE_FILES": ".env*,*credentials*,*secret*"
+  "KNOWLEDGE_EXCLUDE_FILES": ".env*,*credentials*,*secret*",
+  "TTS_BACKEND": "deepseek",
+  "DEEPSEEK_VOICE": "stella"
 }

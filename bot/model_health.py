@@ -7,16 +7,7 @@ API_URL = 'https://api.deepseek.com/v1/chat/completions'
 PROBE_TIMEOUT_SECS = 5.0
 
 def read_api_key() -> str:
-    key = os.environ.get('DEEPSEEK_API_KEY', '')
-    if key:
-        return key
-    try:
-        cred = os.path.join(os.path.expanduser('~'), '.dsh', '.credentials.yaml')
-        with open(cred, encoding='utf-8') as f:
-            m = re.search('^\\s*DEEPSEEK_API_KEY\\s*:\\s*(.+)$', f.read(), re.M)
-            return m.group(1).strip().strip('"\'') if m else ''
-    except OSError:
-        return ''
+    return os.environ.get('DEEPSEEK_API_KEY', '')
 
 def probe(model: str, *, api_key: str | None=None, timeout: float=PROBE_TIMEOUT_SECS) -> tuple[bool, str]:
     key = api_key or read_api_key()

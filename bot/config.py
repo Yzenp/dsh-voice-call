@@ -35,15 +35,7 @@ EDGE_TTS_EXE = os.environ.get('EDGE_TTS_EXE') or shutil.which('edge-tts') or 'ed
 TTS_VOICE = os.environ.get('TTS_VOICE', 'zh-CN-XiaoxiaoNeural')
 TTS_RATE = os.environ.get('TTS_RATE', '+0%')
 
-def _read_credential(name: str) -> str:
-    try:
-        import re
-        with open(os.path.join(os.path.expanduser('~'), '.dsh', '.credentials.yaml'), encoding='utf-8') as f:
-            m = re.search(f'^\\s*{name}\\s*:\\s*(.+)$', f.read(), re.M)
-            return m.group(1).strip().strip('"\'') if m else ''
-    except OSError:
-        return ''
-MIMO_API_KEY = os.environ.get('MIMO_API_KEY') or _read_credential('MIMO_API_KEY')
+MIMO_API_KEY = os.environ.get('MIMO_API_KEY', '')
 MIMO_TTS_BASE = os.environ.get('MIMO_TTS_BASE', 'https://api.xiaomimimo.com')
 MIMO_TTS_MODEL = os.environ.get('MIMO_TTS_MODEL', 'mimo-v2.5-tts')
 MIMO_TTS_VOICE = os.environ.get('MIMO_TTS_VOICE', '冰糖')

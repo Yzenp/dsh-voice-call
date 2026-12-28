@@ -349,10 +349,26 @@ class MiMoTTSService(TTSService):
             await self.start_tts_usage_metrics(clean_text)
             await self.start_ttfb_metrics()
             payload = {'model': self._model, 'messages': [{'role': 'assistant', 'content': clean_text}], 'audio': {'format': 'wav', 'voice': (v := self._current_voice())}, 'stream': True}
-            logger.info(f'MiMo tts voice={v} text={clean_text[:30]}')
+            logger.info(f'TTS model={self._model} chars={len(clean_text)}')
 
             async def iterator():
                 session = await self._get_session()
+                if self._model == 'deepseek-tts':
+                    async with session.post('https://api.deepseek.com/v1/tools/tts',
+                            json={'text': clean_text, 'voice_id': self._voice, 'format': 'pcm'},
+                            headers={'Authorization': 'Bearer ' + self._api_key},
+                            timeout=aiohttp.ClientTimeout(total=30), allow_redirects=False) as response:
+                        response.raise_for_status()
+                        tail = b''
+                        async for chunk in response.content.iter_chunked(4096):
+                            block = tail + chunk
+                            n = len(block) & ~1
+                            if n:
+                                yield block[:n]
+                            tail = block[n:]
+                        if tail:
+                            raise ValueError('Incomplete PCM frame')
+                    return
                 async with session.post(f'{self._base_url}/v1/chat/completions', json=payload, headers={'api-key': self._api_key, 'Content-Type': 'application/json'}, timeout=aiohttp.ClientTimeout(total=30, connect=10)) as resp:
                     if resp.status != 200:
                         err = (await resp.text())[:200]
@@ -400,11 +416,14 @@ def build_tts():
         return PiperTTSService(download_dir=config.PIPER_MODEL_DIR, settings=PiperTTSService.Settings(model=None, voice=config.PIPER_VOICE, language=Language.ZH_CN), sample_rate=config.AUDIO_OUT_SAMPLE_RATE)
     if backend == 'edge':
         return EdgeTTSService(command=config.EDGE_TTS_EXE, voice=config.TTS_VOICE, rate=config.TTS_RATE)
+    if backend == 'deepseek':
+        return MiMoTTSService(api_key=os.environ['DEEPSEEK_API_KEY'], model='deepseek-tts',
+                              voice=os.getenv('DEEPSEEK_VOICE','stella'))
     if backend == 'mimo':
         if not config.MIMO_API_KEY:
-            raise RuntimeError('MIMO_API_KEY 未配置（存 ~/.dsh/.credentials.yaml refs.MIMO_API_KEY 或环境变量）')
+            raise RuntimeError('MIMO_API_KEY 未配置（请检查 voice.local.json 或环境变量）')
         return MiMoTTSService(api_key=config.MIMO_API_KEY, model=config.MIMO_TTS_MODEL, voice=config.MIMO_TTS_VOICE, base_url=config.MIMO_TTS_BASE)
-    raise RuntimeError(f'未知 TTS_BACKEND: {config.TTS_BACKEND}（可选 piper/edge/mimo，azure 预留）')
+    raise RuntimeError(f'未知 TTS_BACKEND: {config.TTS_BACKEND}（可选 piper/edge/deepseek/mimo，azure 预留）')
 
 def __getattr__(name):
     if name == 'CleanFunASRSTTService':
